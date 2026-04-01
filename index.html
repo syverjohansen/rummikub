@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rummikub Timer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            color: #e94560;
+        }
+
+        /* Setup Screen */
+        #setup-screen {
+            display: block;
+        }
+
+        #game-screen {
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+            color: #a0a0a0;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #333;
+            border-radius: 10px;
+            background: #0f0f1a;
+            color: #fff;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        #player-names-container {
+            margin-top: 20px;
+        }
+
+        .player-name-input {
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #e94560 0%, #c73e54 100%);
+            color: #fff;
+            margin-top: 20px;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        /* Game Screen */
+        .current-player-section {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        .current-player-label {
+            font-size: 1.2rem;
+            color: #a0a0a0;
+            margin-bottom: 10px;
+        }
+
+        .current-player-name {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .timer-display {
+            font-size: 5rem;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 5px;
+        }
+
+        .timer-display.warning {
+            color: #ffc107;
+        }
+
+        .timer-display.danger {
+            color: #e94560;
+            animation: pulse 0.5s infinite;
+        }
+
+        .timer-display.overtime {
+            color: #ff6b6b;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .overtime-badge {
+            display: none;
+            background: #e94560;
+            color: #fff;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        .overtime-badge.visible {
+            display: inline-block;
+        }
+
+        .done-btn {
+            width: 100%;
+            padding: 40px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: transform 0.1s, box-shadow 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .done-btn:hover {
+            box-shadow: 0 10px 30px rgba(76, 175, 80, 0.4);
+        }
+
+        .done-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* All Players List */
+        .players-list {
+            margin-top: 20px;
+        }
+
+        .players-list h3 {
+            margin-bottom: 15px;
+            color: #a0a0a0;
+        }
+
+        .player-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #0f0f1a;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid transparent;
+        }
+
+        .player-card.active {
+            border-color: #4CAF50;
+            background: #1a2a1a;
+        }
+
+        .player-card.eliminated {
+            opacity: 0.5;
+            border-color: #e94560;
+        }
+
+        .player-card .name {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .player-card .time {
+            font-family: 'Courier New', monospace;
+            font-size: 1.3rem;
+        }
+
+        .player-card .time.overtime {
+            color: #e94560;
+        }
+
+        /* Control Buttons */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 15px;
+            font-size: 1rem;
+            background: #333;
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: #444;
+        }
+
+        .btn-danger {
+            background: #e94560;
+        }
+
+        .paused-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .paused-overlay.visible {
+            display: flex;
+        }
+
+        .paused-content {
+            text-align: center;
+        }
+
+        .paused-content h2 {
+            font-size: 3rem;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Setup Screen -->
+        <div id="setup-screen">
+            <h1>Rummikub Timer</h1>
+
+            <div class="form-group">
+                <label for="num-players">Number of Players</label>
+                <input type="number" id="num-players" min="2" max="6" value="4">
+            </div>
+
+            <div class="form-group">
+                <label for="time-per-player">Time Per Player (minutes)</label>
+                <input type="number" id="time-per-player" min="1" max="60" value="10">
+            </div>
+
+            <div id="player-names-container">
+                <label>Player Names</label>
+                <!-- Player name inputs will be generated here -->
+            </div>
+
+            <button class="btn btn-primary" onclick="startGame()">Start Game</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen">
+            <div class="current-player-section">
+                <div class="current-player-label">Current Turn</div>
+                <div class="current-player-name" id="current-player-name">Player 1</div>
+                <div class="timer-display" id="timer-display">10:00</div>
+                <div class="overtime-badge" id="overtime-badge">OVERTIME - 10s per turn</div>
+            </div>
+
+            <button class="done-btn" onclick="nextPlayer()">DONE</button>
+
+            <div class="players-list">
+                <h3>All Players</h3>
+                <div id="players-list-container">
+                    <!-- Player cards will be generated here -->
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-secondary" onclick="togglePause()">Pause</button>
+                <button class="btn btn-secondary btn-danger" onclick="resetGame()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paused Overlay -->
+    <div class="paused-overlay" id="paused-overlay">
+        <div class="paused-content">
+            <h2>PAUSED</h2>
+            <button class="btn btn-primary" onclick="togglePause()">Resume</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let players = [];
+        let currentPlayerIndex = 0;
+        let timerInterval = null;
+        let isPaused = false;
+        const OVERTIME_SECONDS = 10;
+
+        // Initialize player name inputs
+        document.getElementById('num-players').addEventListener('change', updatePlayerNameInputs);
+        updatePlayerNameInputs();
+
+        function updatePlayerNameInputs() {
+            const numPlayers = parseInt(document.getElementById('num-players').value) || 2;
+            const container = document.getElementById('player-names-container');
+
+            // Keep label, clear inputs
+            const existingInputs = container.querySelectorAll('.player-name-input');
+            const existingValues = Array.from(existingInputs).map(input => input.querySelector('input').value);
+
+            existingInputs.forEach(input => input.remove());
+
+            for (let i = 0; i < numPlayers; i++) {
+                const div = document.createElement('div');
+                div.className = 'player-name-input';
+                div.innerHTML = `<input type="text" placeholder="Player ${i + 1}" value="${existingValues[i] || ''}">`;
+                container.appendChild(div);
+            }
+        }
+
+        function startGame() {
+            const numPlayers = parseInt(document.getElementById('num-players').value);
+            const timePerPlayer = parseInt(document.getElementById('time-per-player').value) * 60; // Convert to seconds
+            const nameInputs = document.querySelectorAll('.player-name-input input');
+
+            players = [];
+            for (let i = 0; i < numPlayers; i++) {
+                players.push({
+                    name: nameInputs[i].value || `Player ${i + 1}`,
+                    timeRemaining: timePerPlayer,
+                    isOvertime: false
+                });
+            }
+
+            currentPlayerIndex = 0;
+            isPaused = false;
+
+            // Switch screens
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+
+            updateDisplay();
+            renderPlayersList();
+            startTimer();
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                if (isPaused) return;
+
+                const player = players[currentPlayerIndex];
+
+                if (player.isOvertime) {
+                    // In overtime mode, count down from 10
+                    player.currentOvertimeTime--;
+                    if (player.currentOvertimeTime <= 0) {
+                        player.currentOvertimeTime = 0;
+                        // Could add penalty here or auto-advance
+                    }
+                } else {
+                    player.timeRemaining--;
+                    if (player.timeRemaining <= 0) {
+                        player.timeRemaining = 0;
+                        player.isOvertime = true;
+                        player.currentOvertimeTime = OVERTIME_SECONDS;
+                    }
+                }
+
+                updateDisplay();
+                renderPlayersList();
+            }, 1000);
+        }
+
+        function nextPlayer() {
+            // Move to next player
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+
+            // Reset overtime timer for the new player if they're in overtime
+            const player = players[currentPlayerIndex];
+            if (player.isOvertime) {
+                player.currentOvertimeTime = OVERTIME_SECONDS;
+            }
+
+            updateDisplay();
+            renderPlayersList();
+        }
+
+        function updateDisplay() {
+            const player = players[currentPlayerIndex];
+
+            document.getElementById('current-player-name').textContent = player.name;
+
+            const timerDisplay = document.getElementById('timer-display');
+            const overtimeBadge = document.getElementById('overtime-badge');
+
+            let displayTime;
+            if (player.isOvertime) {
+                displayTime = player.currentOvertimeTime;
+                timerDisplay.textContent = formatTime(displayTime);
+                timerDisplay.className = 'timer-display overtime';
+                overtimeBadge.classList.add('visible');
+            } else {
+                displayTime = player.timeRemaining;
+                timerDisplay.textContent = formatTime(displayTime);
+                overtimeBadge.classList.remove('visible');
+
+                // Update timer color based on remaining time
+                if (displayTime <= 10) {
+                    timerDisplay.className = 'timer-display danger';
+                } else if (displayTime <= 60) {
+                    timerDisplay.className = 'timer-display warning';
+                } else {
+                    timerDisplay.className = 'timer-display';
+                }
+            }
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function renderPlayersList() {
+            const container = document.getElementById('players-list-container');
+            container.innerHTML = '';
+
+            players.forEach((player, index) => {
+                const card = document.createElement('div');
+                card.className = 'player-card';
+                if (index === currentPlayerIndex) card.classList.add('active');
+                if (player.isOvertime) card.classList.add('eliminated');
+
+                const timeClass = player.isOvertime ? 'time overtime' : 'time';
+                const timeText = player.isOvertime ? 'OVERTIME' : formatTime(player.timeRemaining);
+
+                card.innerHTML = `
+                    <span class="name">${player.name}</span>
+                    <span class="${timeClass}">${timeText}</span>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('paused-overlay').classList.toggle('visible', isPaused);
+        }
+
+        function resetGame() {
+            if (confirm('Are you sure you want to reset the game?')) {
+                if (timerInterval) clearInterval(timerInterval);
+                document.getElementById('setup-screen').style.display = 'block';
+                document.getElementById('game-screen').style.display = 'none';
+                isPaused = false;
+                document.getElementById('paused-overlay').classList.remove('visible');
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-screen').style.display === 'block') {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    nextPlayer();
+                } else if (e.code === 'KeyP') {
+                    togglePause();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
